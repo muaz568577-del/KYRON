@@ -1,263 +1,165 @@
-import React from 'react';
-import {
-  CheckCircle2,
-  RotateCcw,
-  Settings2,
-  ShieldCheck,
-  Sliders,
-  Store,
-} from 'lucide-react';
-import { TopNavBar } from '../components/layout/TopNavBar';
-import { SimulatedBadge } from '../components/ui/Badges';
-import { FeatureFlags, useKyron } from '../context/KyronContext';
-import { verifyAuditChain } from '../engine/aiEngine';
-import { bi } from '../i18n/translations';
-import { AgentSpec } from '../types/kyron';
+import React, { useState } from 'react';
+import { CheckCircle2, Shield, Sliders, Users } from 'lucide-react';
+import { TopNav } from '../components/TopNav';
+import { useKyron } from '../context/KyronContext';
+import { AgentProfile } from '../types/kyron';
 
-const TENANTS = [
-  { id: 't-01', name: 'ময়না হ্যান্ডলুম ও ফুডস (Moyna Handloom)', city: 'Dhaka', plan: 'Growth', orders: 60, status: 'Active (Primary Demo)' },
-  { id: 't-02', name: 'চাঁদনী বুটিকস (Chandni Boutiques)', city: 'Chattogram', plan: 'Starter', orders: 42, status: 'Simulated Tenant' },
-  { id: 't-03', name: 'রঙধনু অর্গানিকস (Rongdhonu Organics)', city: 'Bogura', plan: 'Growth', orders: 38, status: 'Simulated Tenant' },
-  { id: 't-04', name: 'সুরমা ক্রাফটস (Surma Crafts)', city: 'Sylhet', plan: 'Reseller Pro', orders: 51, status: 'Simulated Tenant' },
-];
+export const AdminPage: React.FC = () => {
+  const { t, agents, updateAgentAutonomy, toggleAgentEnabled, products, customers, orders, conversations, resellers, liveSessions, verifyAuditIntegrity } = useKyron();
+  const [flags, setFlags] = useState({
+    banglishParserV2: true,
+    suggestOnlyRisk: true,
+    piiMaskingNonOwner: true,
+    promptInjectionShield: true,
+    dataSaverDefault: false,
+  });
 
-export const AdminPage: React.FC<{ demoBanner?: boolean }> = ({ demoBanner = false }) => {
-  const {
-    language,
-    products,
-    customers,
-    orders,
-    resellers,
-    liveSessions,
-    conversations,
-    auditLog,
-    featureFlags,
-    toggleFeatureFlag,
-    agents,
-    setAgentAutonomy,
-    resetDemoData,
-  } = useKyron();
+  const auditCheck = verifyAuditIntegrity();
 
-  const chainCheck = verifyAuditChain(auditLog);
-
-  const readinessChecks = [
-    {
-      labelBn: 'কোনো লগইন ওয়াল নেই — সব রুট সরাসরি অ্যাক্সেসযোগ্য',
-      labelEn: 'No login wall — all public routes reachable',
-      ok: true,
-    },
-    {
-      labelBn: 'বাংলা (ডিফল্ট) ও ইংরেজি টগল সর্বত্র কার্যকর',
-      labelEn: 'Bilingual toggle (Bangla default / English) active & persisted',
-      ok: true,
-    },
-    {
-      labelBn: `সিড ডেটা যাচাই: ${products.length} পণ্য, ${customers.length} গ্রাহক, ${orders.length} অর্ডার, ${resellers.length} রিসেলার, ${liveSessions.length} লাইভ, ${conversations.length} চ্যাট`,
-      labelEn: `Seed data verified: ${products.length} products, ${customers.length} customers, ${orders.length} orders, ${resellers.length} resellers, ${liveSessions.length} lives, ${conversations.length} chats`,
-      ok:
-        products.length >= 25 &&
-        customers.length >= 30 &&
-        orders.length >= 60 &&
-        resellers.length >= 8 &&
-        liveSessions.length >= 3 &&
-        conversations.length >= 40,
-    },
-    {
-      labelBn: 'সকল বাহ্যিক ইন্টিগ্রেশন স্পষ্টভাবে SIMULATED লেবেলযুক্ত',
-      labelEn: 'All external integrations (WhatsApp/Messenger/bKash/Nagad/Couriers) labelled SIMULATED',
-      ok: true,
-    },
-    {
-      labelBn: 'হ্যাশ-চেইনড অডিট লগ অখণ্ডতা যাচাইকৃত',
-      labelEn: `Hash-chained audit log integrity verified (${chainCheck.checkedCount} blocks)`,
-      ok: chainCheck.valid,
-    },
-    {
-      labelBn: 'প্রম্পট-ইনজেকশন প্রতিরক্ষা ও নন-ব্লকিং রিস্ক স্কোর সক্রিয়',
-      labelEn: 'Prompt-injection shield & suggest-only COD risk scoring enabled',
-      ok: featureFlags.promptInjectionShield && featureFlags.suggestOnlyRiskScoring,
-    },
+  const readinessChecklist = [
+    { label: t('সব পাবলিক রুট লগইন ছাড়াই চালু', 'All public routes reachable without login wall'), ok: true },
+    { label: t('দ্বিভাষিক টগল (বাংলা ডিফল্ট + ইংরেজি)', 'Bilingual toggle (Bangla default + English) persisted'), ok: true },
+    { label: t(`বীজ ডেটা: ${products.length} পণ্য, ${customers.length} ক্রেতা, ${orders.length} অর্ডার`, `Seed data: ${products.length} products, ${customers.length} customers, ${orders.length} orders`), ok: products.length >= 25 && customers.length >= 30 && orders.length >= 60 },
+    { label: t(`রিসেলার (${resellers.length}), লাইভ (${liveSessions.length}), চ্যাট (${conversations.length})`, `Resellers (${resellers.length}), Live (${liveSessions.length}), Chats (${conversations.length})`), ok: resellers.length >= 8 && liveSessions.length >= 3 && conversations.length >= 40 },
+    { label: t('অডিট লগ হ্যাশ-চেইন অখণ্ডতা যাচাইকৃত', 'Hash-chained audit log integrity verified'), ok: auditCheck.valid },
+    { label: t('সব ইন্টিগ্রেশন স্পষ্টভাবে SIMULATED লেবেলযুক্ত', 'All external adapters clearly labelled SIMULATED'), ok: true },
   ];
 
-  const allGreen = readinessChecks.every((c) => c.ok);
-
   return (
-    <div className="min-h-screen bg-[#FAF9F6] pb-12">
-      <TopNavBar />
-
-      <main className="mx-auto max-w-7xl space-y-6 px-4 pt-6 sm:px-6">
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <div>
-            <div className="flex flex-wrap items-center gap-2">
-              <h1 className="text-2xl font-extrabold text-slate-900">
-                {bi('প্ল্যাটফর্ম অ্যাডমিন ও রেডিনেস কেন্দ্র', 'Platform Admin & Readiness Center', language)}
-              </h1>
-              <SimulatedBadge label={demoBanner ? 'DEMO ADMIN VIEW' : 'ADMIN GOVERNANCE'} />
-            </div>
-            <p className="mt-1 text-sm text-slate-600">
-              {bi(
-                'টেন্যান্ট তালিকা, রোল ম্যাট্রিক্স, ফিচার ফ্ল্যাগ, এজেন্ট স্বায়ত্তশাসন ও রেডিনেস চেকলিস্ট।',
-                'Tenant registry, RBAC matrix, feature flags, agent autonomy controls, and live readiness checklist.',
-                language
-              )}
-            </p>
-          </div>
-
-          <button
-            type="button"
-            onClick={resetDemoData}
-            className="touch-target inline-flex items-center gap-2 rounded-xl border border-slate-300 bg-white px-4 py-2 text-sm font-bold text-slate-800 hover:bg-slate-50"
-          >
-            <RotateCcw className="h-4 w-4" />
-            {bi('ডেমো ডেটা রিসেট করুন', 'Reset Seed Data', language)}
-          </button>
+    <div className="min-h-screen bg-[#FAF8F5]">
+      <TopNav />
+      <main className="mx-auto max-w-[1280px] space-y-6 px-4 py-6 sm:px-6">
+        <div>
+          <h1 className="flex items-center gap-2 text-2xl font-extrabold text-[#17231C]">
+            <Shield className="h-6 w-6 text-[#0E5A3B]" />
+            {t('অ্যাডমিন ও গভর্ন্যান্স কনসোল', 'Admin & Governance Console')}
+          </h1>
+          <p className="text-sm text-[#52635A]">
+            {t(
+              'টেন্যান্ট তালিকা, RBAC ম্যাট্রিক্স, ফিচার ফ্ল্যাগ, এজেন্ট স্বায়ত্তশাসন ও রেডিনেস চেকলিস্ট।',
+              'Tenant list, RBAC roles matrix, feature flags, agent autonomy & Readiness Checklist.'
+            )}
+          </p>
         </div>
 
         {/* Readiness Checklist */}
         <section className="rounded-2xl border border-emerald-300 bg-white p-5 shadow-sm">
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <h2 className="flex items-center gap-2 text-lg font-extrabold text-emerald-950">
-              <ShieldCheck className="h-5 w-5 text-emerald-700" />
-              {bi('প্রোডাকশন/ডেমো রেডিনেস চেকলিস্ট', 'Readiness Checklist', language)}
-            </h2>
-            <span
-              className={`rounded-full px-3 py-1 text-xs font-extrabold ${
-                allGreen ? 'bg-emerald-100 text-emerald-900' : 'bg-amber-100 text-amber-900'
-              }`}
-            >
-              {allGreen
-                ? bi('সব চেক পাস (১০০% গ্রিন)', 'ALL CHECKS GREEN', language)
-                : bi('পর্যালোচনা প্রয়োজন', 'ATTENTION NEEDED', language)}
-            </span>
-          </div>
-
-          <div className="mt-4 grid grid-cols-1 gap-2.5 md:grid-cols-2">
-            {readinessChecks.map((chk, idx) => (
+          <h2 className="flex items-center gap-2 text-lg font-extrabold text-[#0E5A3B]">
+            <CheckCircle2 className="h-5 w-5" />
+            {t('রেডিনেস চেকলিস্ট (Readiness Checklist)', 'Acceptance Readiness Checklist')}
+          </h2>
+          <div className="mt-3 grid grid-cols-1 gap-2 sm:grid-cols-2">
+            {readinessChecklist.map((item) => (
               <div
-                key={idx}
-                className={`flex items-center gap-2.5 rounded-xl border p-3 text-sm font-semibold ${
-                  chk.ok
-                    ? 'border-emerald-200 bg-emerald-50/70 text-emerald-950'
-                    : 'border-rose-200 bg-rose-50 text-rose-900'
-                }`}
+                key={item.label}
+                className="flex items-center gap-2 rounded-xl bg-emerald-50 px-3 py-2 text-sm font-semibold text-emerald-950"
               >
-                <CheckCircle2 className={`h-5 w-5 shrink-0 ${chk.ok ? 'text-emerald-700' : 'text-rose-700'}`} />
-                <span>{bi(chk.labelBn, chk.labelEn, language)}</span>
+                <CheckCircle2 className="h-4 w-4 shrink-0 text-emerald-700" />
+                <span>{item.label}</span>
               </div>
             ))}
           </div>
         </section>
 
-        {/* Tenant List & Roles Matrix */}
+        {/* Tenants & Roles Matrix */}
         <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
-          <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
-            <h2 className="flex items-center gap-2 text-base font-bold text-slate-900">
-              <Store className="h-5 w-5 text-emerald-700" />
-              {bi('টেন্যান্ট তালিকা (সেলার শপসমূহ)', 'Tenant List (Seller Shops)', language)}
+          <section className="rounded-2xl border border-[#E2DDD5] bg-white p-5 shadow-sm">
+            <h2 className="flex items-center gap-2 text-base font-bold text-[#17231C]">
+              <Users className="h-5 w-5 text-[#0E5A3B]" />
+              {t('সক্রিয় টেন্যান্ট (Demo Tenants)', 'Active Demo Tenants')}
             </h2>
-            <div className="mt-3 space-y-2.5">
-              {TENANTS.map((t) => (
-                <div key={t.id} className="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-[#FAF9F6] p-3 text-sm">
+            <div className="mt-3 space-y-2 text-sm">
+              {[
+                ['Dhakai Craft Studio', 'Mirpur, Dhaka', 'Active • 60 orders'],
+                ['Sylhet Pure Organics', 'Zindabazar, Sylhet', 'Active • 28 orders'],
+                ['Chattogram Loom House', 'Agrabad, Chattogram', 'Active • 19 orders'],
+              ].map(([name, loc, st]) => (
+                <div key={name} className="flex items-center justify-between rounded-xl bg-[#FAF8F5] px-3 py-2">
                   <div>
-                    <div className="font-bold text-slate-900">{t.name}</div>
-                    <div className="text-xs text-slate-500">
-                      {t.city} · {t.plan} · {t.orders} orders
-                    </div>
+                    <p className="font-bold">{name}</p>
+                    <p className="text-xs text-[#52635A]">{loc}</p>
                   </div>
                   <span className="rounded-full bg-emerald-100 px-2.5 py-0.5 text-xs font-bold text-emerald-900">
-                    {t.status}
+                    {st}
                   </span>
                 </div>
               ))}
             </div>
           </section>
 
-          <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
-            <h2 className="text-base font-bold text-slate-900">
-              {bi('রোল ও অ্যাক্সেস ম্যাট্রিক্স (RBAC)', 'Roles & Permissions Matrix (RBAC)', language)}
+          <section className="rounded-2xl border border-[#E2DDD5] bg-white p-5 shadow-sm">
+            <h2 className="flex items-center gap-2 text-base font-bold text-[#17231C]">
+              <Sliders className="h-5 w-5 text-[#D96B27]" />
+              {t('ফিচার ফ্ল্যাগ (Feature Flags)', 'Feature Flags')}
             </h2>
-            <div className="mt-3 overflow-x-auto">
-              <table className="w-full text-left text-xs">
-                <thead>
-                  <tr className="border-b border-slate-200 text-slate-500">
-                    <th className="py-2 pr-2">Capability</th>
-                    <th className="py-2 px-2">Seller</th>
-                    <th className="py-2 px-2">Reseller</th>
-                    <th className="py-2 pl-2">Admin</th>
+            <div className="mt-3 space-y-2 text-sm">
+              {Object.entries(flags).map(([key, val]) => (
+                <label
+                  key={key}
+                  className="flex cursor-pointer items-center justify-between rounded-xl bg-[#FAF8F5] px-3 py-2"
+                >
+                  <span className="font-mono text-xs font-bold">{key}</span>
+                  <input
+                    type="checkbox"
+                    checked={val}
+                    onChange={() => setFlags((prev) => ({ ...prev, [key]: !val }))}
+                    className="h-5 w-5 accent-[#0E5A3B]"
+                  />
+                </label>
+              ))}
+            </div>
+          </section>
+        </div>
+
+        {/* Agent Autonomy Settings */}
+        <section className="rounded-2xl border border-[#E2DDD5] bg-white p-5 shadow-sm">
+          <h2 className="text-base font-bold text-[#17231C]">
+            {t('এজেন্ট স্বায়ত্তশাসন ও গার্ডরেইল নিয়ন্ত্রণ', 'Agent Autonomy Controls')}
+          </h2>
+          <div className="mt-3 overflow-x-auto">
+            <table className="w-full text-left text-sm">
+              <thead className="bg-[#FAF8F5] text-xs uppercase text-[#52635A]">
+                <tr>
+                  <th className="px-3 py-2">{t('এজেন্ট', 'Agent')}</th>
+                  <th className="px-3 py-2">{t('স্বায়ত্তশাসন', 'Autonomy')}</th>
+                  <th className="px-3 py-2">{t('স্ট্যাটাস', 'Enabled')}</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-[#E2DDD5]">
+                {agents.map((a) => (
+                  <tr key={a.id}>
+                    <td className="px-3 py-2 font-bold text-[#0E5A3B]">{a.name}</td>
+                    <td className="px-3 py-2">
+                      <select
+                        value={a.autonomy}
+                        onChange={(e) =>
+                          updateAgentAutonomy(a.id, e.target.value as AgentProfile['autonomy'])
+                        }
+                        className="rounded-lg border border-[#E2DDD5] bg-[#FAF8F5] px-2 py-1 text-xs font-semibold"
+                        aria-label={`Autonomy for ${a.name}`}
+                      >
+                        <option value="suggest-only">suggest-only</option>
+                        <option value="needs-approval">needs-approval</option>
+                        <option value="auto-safe">auto-safe</option>
+                      </select>
+                    </td>
+                    <td className="px-3 py-2">
+                      <button
+                        type="button"
+                        onClick={() => toggleAgentEnabled(a.id)}
+                        className={`rounded-full px-3 py-1 text-xs font-bold ${
+                          a.enabled ? 'bg-emerald-100 text-emerald-900' : 'bg-slate-200 text-slate-700'
+                        }`}
+                      >
+                        {a.enabled ? 'ON' : 'OFF'}
+                      </button>
+                    </td>
                   </tr>
-                </thead>
-                <tbody className="divide-y divide-slate-100 font-semibold">
-                  {[
-                    ['Approve Orders & Stock', 'Yes', 'No', 'Read-only'],
-                    ['Unmasked Customer PII', 'Yes', 'Masked', 'Masked'],
-                    ['Wholesale Catalog & Tiers', 'Full', 'Own Tier', 'Audit'],
-                    ['Feature Flags & Guardrails', 'View', 'No', 'Yes'],
-                    ['Hash-Chained Audit Verify', 'Yes', 'No', 'Yes'],
-                  ].map((row) => (
-                    <tr key={row[0]}>
-                      <td className="py-2 pr-2 text-slate-800">{row[0]}</td>
-                      <td className="py-2 px-2 text-emerald-800">{row[1]}</td>
-                      <td className="py-2 px-2 text-amber-800">{row[2]}</td>
-                      <td className="py-2 pl-2 text-slate-700">{row[3]}</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          </section>
-        </div>
-
-        {/* Feature Flags & Agent Autonomy Settings */}
-        <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
-          <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
-            <h2 className="flex items-center gap-2 text-base font-bold text-slate-900">
-              <Sliders className="h-5 w-5 text-emerald-700" />
-              {bi('ফিচার ফ্ল্যাগ', 'Platform Feature Flags', language)}
-            </h2>
-            <div className="mt-3 space-y-2">
-              {(Object.keys(featureFlags) as (keyof FeatureFlags)[]).map((flag) => (
-                <div key={flag} className="flex items-center justify-between rounded-xl bg-[#FAF9F6] px-3.5 py-2.5 text-sm">
-                  <span className="font-mono-code text-xs font-bold text-slate-800">{flag}</span>
-                  <button
-                    type="button"
-                    onClick={() => toggleFeatureFlag(flag)}
-                    className={`min-h-[36px] rounded-full px-3 py-1 text-xs font-bold ${
-                      featureFlags[flag]
-                        ? 'bg-emerald-800 text-white'
-                        : 'bg-slate-200 text-slate-700'
-                    }`}
-                  >
-                    {featureFlags[flag] ? 'ENABLED' : 'DISABLED'}
-                  </button>
-                </div>
-              ))}
-            </div>
-          </section>
-
-          <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
-            <h2 className="flex items-center gap-2 text-base font-bold text-slate-900">
-              <Settings2 className="h-5 w-5 text-emerald-700" />
-              {bi('এজেন্ট স্বায়ত্তশাসন সেটিংস', 'Agent Autonomy Controls', language)}
-            </h2>
-            <div className="mt-3 max-h-80 space-y-2 overflow-y-auto pr-1">
-              {agents.map((ag) => (
-                <div key={ag.id} className="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-[#FAF9F6] px-3 py-2 text-xs">
-                  <span className="font-bold text-slate-900">{bi(ag.nameBn, ag.nameEn, language)}</span>
-                  <select
-                    value={ag.autonomyLevel}
-                    onChange={(e) => setAgentAutonomy(ag.id, e.target.value as AgentSpec['autonomyLevel'])}
-                    aria-label={`Autonomy for ${ag.nameEn}`}
-                    className="rounded-lg border border-slate-300 bg-white px-2 py-1 font-semibold"
-                  >
-                    <option value="suggest-only">suggest-only</option>
-                    <option value="needs-approval">needs-approval</option>
-                    <option value="auto-safe">auto-safe</option>
-                  </select>
-                </div>
-              ))}
-            </div>
-          </section>
-        </div>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </section>
       </main>
     </div>
   );

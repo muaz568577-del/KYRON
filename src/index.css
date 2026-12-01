@@ -2,45 +2,41 @@
 
 @layer base {
   :root {
-    --kyron-primary: #065f46;
-    --kyron-primary-hover: #047857;
-    --kyron-cta: #ea580c;
-    --kyron-cta-hover: #c2410c;
-    --kyron-bg: #faf9f6;
+    --kyron-green: #0E5A3B;
+    --kyron-green-dark: #09422B;
+    --kyron-green-light: #E8F3EE;
+    --kyron-orange: #D96B27;
+    --kyron-orange-dark: #B95417;
+    --kyron-bg: #FAF8F5;
+    --kyron-surface: #FFFFFF;
+    --kyron-text: #17231C;
+    --kyron-muted: #52635A;
+    --kyron-border: #E2DDD5;
   }
 
-  html {
+  html,
+  body {
     font-family: 'Noto Sans Bengali', 'Inter', system-ui, -apple-system, sans-serif;
     font-size: 16px;
-    overflow-x: hidden;
-    scroll-behavior: smooth;
-  }
-
-  body {
-    background-color: var(--kyron-bg);
-    color: #0f172a;
-    font-size: 1rem;
     line-height: 1.55;
+    background-color: var(--kyron-bg);
+    color: var(--kyron-text);
     overflow-x: hidden;
+    max-width: 100vw;
   }
 
   button,
   a,
-  [role="button"],
-  input,
   select,
+  input,
   textarea {
     min-height: 44px;
   }
 
   :focus-visible {
-    outline: 3px solid #ea580c;
+    outline: 3px solid #D96B27;
     outline-offset: 2px;
   }
-}
-
-.font-mono-code {
-  font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
 }
 
 .touch-target {
@@ -48,26 +44,13 @@
   min-width: 48px;
 }
 
-.data-saver *,
-.data-saver *::before,
-.data-saver *::after {
-  animation-duration: 0.001ms !important;
-  animation-iteration-count: 1 !important;
-  transition-duration: 0.001ms !important;
+.data-saver * {
+  animation: none !important;
+  transition: none !important;
 }
 
-/* Custom subtle scrollbars without horizontal overflow */
-::-webkit-scrollbar {
-  width: 6px;
-  height: 6px;
-}
-::-webkit-scrollbar-track {
-  background: transparent;
-}
-::-webkit-scrollbar-thumb {
-  background: #cbd5e1;
-  border-radius: 9999px;
-}
-::-webkit-scrollbar-thumb:hover {
-  background: #94a3b8;
+/* Prevent horizontal overflow on small screens */
+.no-x-overflow {
+  max-width: 100%;
+  overflow-x: hidden;
 }

@@ -1,25 +1,23 @@
-# KYRON — AI Social Commerce Platform
+# KYRON — AI Social Commerce Co-Pilot
 
-**Bangla (Default) & English AI Operations Co-Pilot for Bangladeshi Home-Based Social Sellers**
+Bilingual (Bangla default + English toggle) AI operations co-pilot for Bangladeshi home-based Facebook, Messenger, and WhatsApp sellers.
 
-KYRON turns messy WhatsApp, Messenger, Facebook comment, and Facebook Live chats into structured, tracked, delivered, and paid orders — while keeping the seller in complete control through 1-tap Approval Cards.
+## Key Capabilities
+- **No login wall** with live Seller / Reseller / Admin persona switcher.
+- **Unified Order Inbox**: Banglish & Bangla order parsing with confidence scores and prompt-injection protection.
+- **Approval Center**: Human-in-the-loop Approval Cards for orders, replies, posts, and bulk messages.
+- **Inventory & Oversell Protection**: 25 seeded products, automatic stock reservation on approval.
+- **Simulated Adapters**: Clearly labelled `SIMULATED` WhatsApp, Messenger, bKash, Nagad, Pathao, Steadfast, and RedX adapters.
+- **AI Evaluation & Parser Test Suite**: Live 20-message Banglish parser benchmark + override/approval metrics.
+- **Governance & Audit**: `/admin` Readiness Checklist, `/data` ERD & JSON export, `/security` OTP+RBAC+RLS design, `/audit` hash-chained log.
 
-## Key Principles
-- **No Login Wall (Demo Mode)**: Every route (`/`, `/app`, `/demo-user`, `/demo-admin`, `/admin`, `/data`, `/security`, `/architecture`, `/presentation`, `/pitchdeck`, `/audit`, `/docs`, `/prompt`) is publicly reachable with a Seller / Reseller / Admin Persona Switcher. `/security` documents production SMS OTP + RBAC + PostgreSQL Row-Level Security.
-- **Bilingual by Default**: Bangla (default) + English toggle on every page, persisted in `localStorage`, rendered with Noto Sans Bengali and `৳` currency formatting.
-- **Radical Honesty**: WhatsApp, Messenger, bKash, Nagad, Pathao, Steadfast, and RedX run through clearly labelled `SIMULATED` adapters with documented production interfaces.
-- **Seeded, Not Empty**: 25 Bangladeshi products, 30 customers, 60 orders, 8 resellers (5/8/12% tiers), 3 live selling sessions, 40 Banglish/Bangla conversations, and a 20-message Parser Test Suite.
-- **Responsible AI & Security**: Prompt-injection defense, suggest-only COD risk scoring (excluding religion, gender, ethnicity), KB-grounded Customer Care citations, and an append-only hash-chained Audit Log (`/audit`).
-
-## Local Development
-
+## Run Locally
 ```bash
 npm install
 npm run dev
 ```
 
-## Production Build
-
+## Build
 ```bash
 npm run build
 ```

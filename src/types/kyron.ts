@@ -1,17 +1,14 @@
 export type Language = 'bn' | 'en';
-export type PersonaRole = 'seller' | 'reseller' | 'admin';
-export type Channel = 'whatsapp' | 'messenger' | 'fb_comment' | 'live_comment';
-export type PaymentMethod = 'bkash' | 'nagad' | 'bank' | 'cod';
-export type CourierProvider = 'pathao' | 'steadfast' | 'redx';
+export type Persona = 'seller' | 'reseller' | 'admin';
 
-export interface BiText {
+export interface BilingualText {
   bn: string;
   en: string;
 }
 
 export interface ProductVariant {
   id: string;
-  label: string;
+  name: string;
   sku: string;
   stock: number;
   reserved: number;
@@ -23,7 +20,6 @@ export interface StockHistoryEntry {
   delta: number;
   reason: string;
   actor: string;
-  variantLabel: string;
 }
 
 export interface Product {
@@ -31,15 +27,16 @@ export interface Product {
   nameBn: string;
   nameEn: string;
   category: string;
-  keywords: string[];
-  costPrice: number;
-  retailPrice: number;
+  price: number;
   wholesalePrice: number;
+  costPrice: number;
   reorderLevel: number;
+  imageUrl?: string;
   variants: ProductVariant[];
-  stockHistory: StockHistoryEntry[];
-  imageEmoji: string;
+  history: StockHistoryEntry[];
 }
+
+export type CustomerTag = 'VIP' | 'risky' | 'regular' | 'repeat';
 
 export interface Customer {
   id: string;
@@ -48,55 +45,48 @@ export interface Customer {
   district: string;
   address: string;
   language: Language;
-  tags: ('VIP' | 'Regular' | 'Risky' | 'Wholesale')[];
+  tags: CustomerTag[];
   notes: string;
-  consentGranted: boolean;
-  consentUpdatedAt: string;
-  orderCount: number;
-  returnCount: number;
+  consentMarketing: boolean;
+  totalOrders: number;
   totalSpent: number;
+  returnCount: number;
 }
+
+export type Channel = 'whatsapp' | 'messenger' | 'fb_comment';
 
 export interface ParsedOrderDraft {
-  items: {
-    productId: string;
-    productNameBn: string;
-    productNameEn: string;
-    variantId: string;
-    variantLabel: string;
-    quantity: number;
-    unitPrice: number;
-  }[];
   customerName: string;
   phone: string;
-  district: string;
+  productId: string;
+  productName: string;
+  variantId: string;
+  variantName: string;
+  quantity: number;
+  unitPrice: number;
   address: string;
-  paymentMethod: PaymentMethod;
-  trxId?: string;
-  confidence: number;
+  district: string;
+  paymentMethod: 'bKash' | 'Nagad' | 'Bank' | 'COD';
+  confidence: number; // 0 to 100
   reasoningBn: string;
   reasoningEn: string;
-  promptInjectionDetected: boolean;
-  promptInjectionNote?: string;
   needsHumanReview: boolean;
-  deliveryCharge: number;
-  totalAmount: number;
+  promptInjectionDetected?: boolean;
 }
 
-export interface Conversation {
+export interface ConversationMessage {
   id: string;
   channel: Channel;
   customerId: string;
   customerName: string;
-  customerPhone: string;
-  messageText: string;
+  phone: string;
+  text: string;
   timestamp: string;
-  status: 'new' | 'parsed' | 'approved' | 'rejected' | 'escalated';
-  parsedDraft: ParsedOrderDraft;
-  aiSuggestedReplyBn: string;
-  aiSuggestedReplyEn: string;
-  kbCitation?: string;
-  unread: boolean;
+  status: 'unparsed' | 'pending_approval' | 'approved' | 'rejected' | 'escalated';
+  parsedDraft?: ParsedOrderDraft;
+  aiReplyDraftBn?: string;
+  aiReplyDraftEn?: string;
+  replyApproved?: boolean;
 }
 
 export type OrderStatus =
@@ -106,109 +96,84 @@ export type OrderStatus =
   | 'shipped'
   | 'delivered'
   | 'returned'
-  | 'cancelled';
+  | 'rejected';
 
-export interface OrderItem {
-  productId: string;
-  productNameBn: string;
-  productNameEn: string;
-  variantId: string;
-  variantLabel: string;
-  quantity: number;
-  unitPrice: number;
-}
+export type CourierName = 'Pathao' | 'Steadfast' | 'RedX';
 
 export interface RiskAssessment {
-  score: number; // 0-100
+  score: number; // 0 - 100 (higher = riskier)
   level: 'low' | 'medium' | 'high';
-  reasonsBn: string[];
-  reasonsEn: string[];
-  suggestionBn: string;
-  suggestionEn: string;
-  excludedProtectedTraits: string[];
+  explanationBn: string;
+  explanationEn: string;
+  factors: string[];
+  suggestionOnly: true;
 }
 
 export interface Order {
   id: string;
-  orderNumber: string;
   customerId: string;
   customerName: string;
-  customerPhone: string;
+  phone: string;
   district: string;
   address: string;
   channel: Channel;
-  items: OrderItem[];
-  subtotal: number;
+  items: {
+    productId: string;
+    productName: string;
+    variantId: string;
+    variantName: string;
+    quantity: number;
+    unitPrice: number;
+  }[];
   deliveryCharge: number;
-  total: number;
-  paymentMethod: PaymentMethod;
-  paymentStatus: 'unpaid' | 'pending_verify' | 'paid' | 'cod_due' | 'mismatch';
+  totalAmount: number;
+  paymentMethod: 'bKash' | 'Nagad' | 'Bank' | 'COD';
+  paymentStatus: 'unpaid' | 'pending_match' | 'paid' | 'mismatch';
   trxId?: string;
-  status: OrderStatus;
-  courier: CourierProvider;
+  courier?: CourierName;
   consignmentId?: string;
+  status: OrderStatus;
   risk: RiskAssessment;
-  confidence: number;
   createdAt: string;
-  approvedBy?: string;
-  wasEditedOnApproval?: boolean;
-  resellerId?: string;
   sourceConversationId?: string;
 }
 
-export interface ApprovalItem {
+export interface Reseller {
   id: string;
-  type: 'order' | 'reply' | 'post' | 'bulk_message' | 'refund' | 'payment_match';
+  name: string;
+  shopName: string;
+  phone: string;
+  district: string;
+  tier: 'Silver (5%)' | 'Gold (8%)' | 'Platinum (12%)';
+  commissionRate: number;
+  totalSales: number;
+  commissionEarned: number;
+  pendingPayout: number;
+  ordersCount: number;
+}
+
+export interface LiveComment {
+  id: string;
+  author: string;
+  text: string;
+  timestamp: string;
+  detectedIntent: 'order' | 'inquiry' | 'none';
+  productId?: string;
+  quantity?: number;
+  status: 'new' | 'drafted' | 'reserved' | 'sold_out' | 'replied';
+  replyDraftBn?: string;
+  replyDraftEn?: string;
+}
+
+export interface LiveSession {
+  id: string;
   titleBn: string;
   titleEn: string;
-  understandingBn: string;
-  understandingEn: string;
-  reasoningBn: string;
-  reasoningEn: string;
-  confidence: number;
-  agentName: string;
-  status: 'pending' | 'approved' | 'edited_approved' | 'rejected';
-  createdAt: string;
-  relatedOrderId?: string;
-  relatedConversationId?: string;
-  payloadSummary: string;
-}
-
-export interface PaymentRecord {
-  id: string;
-  orderId: string;
-  orderNumber: string;
-  customerName: string;
-  method: PaymentMethod;
-  expectedAmount: number;
-  claimedAmount: number;
-  trxId: string;
-  status: 'matched' | 'pending_review' | 'mismatch' | 'duplicate' | 'cod_due';
-  flagReasonBn?: string;
-  flagReasonEn?: string;
-  timestamp: string;
-}
-
-export interface ShipmentTimelineEvent {
-  time: string;
-  labelBn: string;
-  labelEn: string;
-  done: boolean;
-}
-
-export interface ShipmentRecord {
-  id: string;
-  orderId: string;
-  orderNumber: string;
-  customerName: string;
-  district: string;
-  courier: CourierProvider;
-  consignmentId: string;
-  deliveryCharge: number;
-  codAmount: number;
-  status: 'booked' | 'picked_up' | 'in_transit' | 'out_for_delivery' | 'delivered' | 'returned';
-  timeline: ShipmentTimelineEvent[];
-  risk: RiskAssessment;
+  status: 'live' | 'ended';
+  startedAt: string;
+  viewers: number;
+  featuredProductIds: string[];
+  comments: LiveComment[];
 }
 
 export interface SocialPost {
@@ -218,108 +183,55 @@ export interface SocialPost {
   captionBn: string;
   captionEn: string;
   hashtags: string[];
-  ctaBn: string;
-  ctaEn: string;
   scheduledFor: string;
-  status: 'ai_draft' | 'approved' | 'scheduled' | 'simulated_published';
-  isAiDraft: boolean;
+  status: 'ai_draft' | 'approved' | 'published_simulated';
+  likesSimulated: number;
+  commentsSimulated: number;
 }
 
-export interface LiveComment {
+export interface ApprovalItem {
   id: string;
-  sessionId: string;
-  author: string;
-  text: string;
-  timestamp: string;
-  detectedOrder: boolean;
-  detectedProductId?: string;
-  detectedQty?: number;
-  stockReserved: boolean;
-  soldOut: boolean;
-  replyDraftBn: string;
-  replyDraftEn: string;
-  status: 'pending' | 'approved' | 'rejected';
-}
-
-export interface LiveSession {
-  id: string;
+  type: 'order' | 'reply' | 'post' | 'bulk_message' | 'refund';
   titleBn: string;
   titleEn: string;
-  status: 'live' | 'ended' | 'scheduled';
-  startedAt: string;
-  peakViewers: number;
-  featuredProductIds: string[];
-  comments: LiveComment[];
-  totalDraftedOrders: number;
-  totalReservedUnits: number;
+  understandingBn: string;
+  understandingEn: string;
+  confidence: number;
+  reasoningBn: string;
+  reasoningEn: string;
+  agentName: string;
+  status: 'pending' | 'approved' | 'rejected';
+  createdAt: string;
+  relatedId?: string;
 }
 
-export interface Reseller {
+export interface AgentProfile {
   id: string;
   name: string;
-  shopName: string;
-  phone: string;
-  district: string;
-  tier: '5%' | '8%' | '12%';
-  commissionRate: number;
-  totalOrders: number;
-  totalSales: number;
-  earnedCommission: number;
-  pendingPayout: number;
-  status: 'active' | 'onboarding';
+  roleBn: string;
+  roleEn: string;
+  autonomy: 'suggest-only' | 'needs-approval' | 'auto-safe';
+  inputs: string;
+  outputs: string;
+  guardrailsBn: string;
+  guardrailsEn: string;
+  actionsToday: number;
+  enabled: boolean;
 }
 
-export interface AgentSpec {
+export interface MemoryItem {
   id: string;
-  nameBn: string;
-  nameEn: string;
-  role: string;
-  purposeBn: string;
-  purposeEn: string;
-  inputs: string[];
-  outputs: string[];
-  autonomyLevel: 'suggest-only' | 'needs-approval' | 'auto-safe';
-  guardrailsBn: string[];
-  guardrailsEn: string[];
-  recentActionsCount: number;
-}
-
-export interface AgentActivity {
-  id: string;
-  agentId: string;
-  agentName: string;
-  actionBn: string;
-  actionEn: string;
-  timestamp: string;
-  confidence: number;
-  status: 'completed' | 'awaiting_approval' | 'blocked_guardrail';
-}
-
-export interface SellerMemory {
-  shopName: string;
-  brandTone: 'friendly' | 'festive' | 'premium';
-  defaultCourier: CourierProvider;
-  dhakaDeliveryFee: number;
-  outsideDhakaFee: number;
-  bkashNumberSimulated: string;
-  nagadNumberSimulated: string;
-  autoReplyGreetingBn: string;
-  autoReplyGreetingEn: string;
-}
-
-export interface ConversationMemory {
-  conversationId: string;
-  customerName: string;
-  summaryBn: string;
-  summaryEn: string;
-  lastUpdated: string;
+  scope: 'seller' | 'customer' | 'conversation';
+  key: string;
+  value: string;
+  updatedAt: string;
 }
 
 export interface KnowledgeDoc {
   id: string;
   titleBn: string;
   titleEn: string;
-  category: string;
+  category: 'delivery' | 'returns' | 'payment' | 'sizing';
   contentBn: string;
   contentEn: string;
   updatedAt: string;
@@ -338,64 +250,25 @@ export interface WorkflowRule {
   lastRunAt: string;
 }
 
-export interface WorkflowRun {
+export interface AuditEntry {
   id: string;
-  workflowId: string;
-  workflowNameEn: string;
-  workflowNameBn: string;
-  timestamp: string;
-  outcome: 'success' | 'awaiting_approval' | 'blocked';
-  detailBn: string;
-  detailEn: string;
-}
-
-export interface AuditLogEntry {
   index: number;
-  id: string;
   timestamp: string;
   actor: string;
-  role: PersonaRole | 'ai_agent';
+  persona: Persona;
   action: string;
-  entityType: string;
-  entityId: string;
-  summaryBn: string;
-  summaryEn: string;
-  prevHash: string;
+  target: string;
+  details: string;
+  previousHash: string;
   hash: string;
 }
 
 export interface ParserTestCase {
   id: string;
-  channel: Channel;
   input: string;
+  expectedProductHint: string;
+  expectedQty: number;
   expectedDistrict: string;
-  expectedPayment: PaymentMethod;
-  expectedItemsMin: number;
-  expectInjectionFlag?: boolean;
-  expectLowConfidence?: boolean;
-  labelBn: string;
-  labelEn: string;
-}
-
-export interface GrowthInsight {
-  id: string;
-  titleBn: string;
-  titleEn: string;
-  diagnosisBn: string;
-  diagnosisEn: string;
-  stepsBn: [string, string, string];
-  stepsEn: [string, string, string];
-  impactNoteBn: string;
-  impactNoteEn: string;
-  sampleLabel: true;
-}
-
-export interface ABTestIdea {
-  id: string;
-  titleBn: string;
-  titleEn: string;
-  variantA: string;
-  variantB: string;
-  status: 'planned' | 'running' | 'completed';
-  winner?: 'A' | 'B' | 'inconclusive';
+  expectedPayment: 'bKash' | 'Nagad' | 'COD' | 'Escalate';
+  expectedEscalate: boolean;
 }
